@@ -27,6 +27,7 @@ from dacode.memory import Lesson, SIMStore, VaultMemory
 from dacode.redact import redact
 from dacode.sandbox import GitSandbox
 from dacode.sandbox.bwrap import IsolationPolicy, available as bwrap_available, describe as describe_isolation
+from dacode.sandbox.egress import EgressProxy, parse_network_allowlist
 
 __all__ = ["DaCodeRig"]
 
@@ -53,6 +54,7 @@ class DaCodeRig:
         self.config = config
         self.llm = llm or build_llm(config.llm_kind, model=config.model, base_url=config.base_url)
         self.sandbox = sandbox or GitSandbox(config.repo, config.sandbox_root)
+        self._egress_proxy: EgressProxy | None = None
         self.isolation = self._isolation_policy()
         # The gate gets its own policy: an agent needs the network to reach a model,
         # a test suite never does. Sharing one object gave the gate sockets (and the
@@ -182,12 +184,41 @@ class DaCodeRig:
                 Path.home() / ".gemini" / "oauth_creds.json",
                 Path.home() / ".gemini" / "google_accounts.json",
             ))
+        net_cfg = self.config.isolate_network
+        network_on = False
+        allowlist_entries: tuple[str, ...] = ()
+        proxy_url: str | None = None
+        resolv_conf: Path | None = None
+        if isinstance(net_cfg, bool):
+            network_on = net_cfg
+        elif isinstance(net_cfg, (str, Path)):
+            raw_net = str(net_cfg).strip()
+            if not raw_net or raw_net.lower() in {"0", "false", "off", "no"}:
+                network_on = False
+            elif raw_net.lower() in {"1", "true", "on", "yes"}:
+                network_on = True
+            else:
+                allowlist = parse_network_allowlist(raw_net)
+                proxy = EgressProxy(allowlist).start()
+                self._egress_proxy = proxy
+                network_on = True
+                allowlist_entries = allowlist.entries
+                proxy_url = proxy.url
+                resolv_conf = proxy.resolv_conf
         return IsolationPolicy(
             enabled=True,
-            network=bool(self.config.isolate_network),
+            network=network_on,
             env_allow=(),
             hidden_files=tuple(path for path in hidden if path.exists()),
+            network_allowlist=allowlist_entries,
+            proxy_url=proxy_url,
+            resolv_conf=resolv_conf,
         )
+
+    def close(self) -> None:
+        if self._egress_proxy is not None:
+            self._egress_proxy.close()
+            self._egress_proxy = None
 
     # -- layer introspection ----------------------------------------------
 

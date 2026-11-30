@@ -85,8 +85,12 @@ def _add_run_options(p: argparse.ArgumentParser) -> None:
     )
     p.add_argument(
         "--isolate-network",
-        action="store_true",
-        help="allow the sandboxed trial to open sockets (an agent needs this)",
+        nargs="?",
+        const=True,
+        default=False,
+        metavar="allowlist:FILE",
+        help="allow the sandboxed trial to open sockets, or restrict egress to "
+        "hosts in FILE with --isolate-network=allowlist:<file>",
     )
     p.add_argument(
         "--fleet",
@@ -239,7 +243,7 @@ def _make_config(args) -> DaCodeConfig:
     if getattr(args, "isolate", None):
         cfg.isolate = args.isolate
     if getattr(args, "isolate_network", False):
-        cfg.isolate_network = True
+        cfg.isolate_network = args.isolate_network
     if getattr(args, "fleet", None):
         cfg.fleet = [m.strip() for m in args.fleet.split(",") if m.strip()]
     if getattr(args, "parallel", None) is not None:

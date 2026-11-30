@@ -326,7 +326,11 @@ dacode run "<task>" --executor pi --isolate bwrap --isolate-network \
 - Host filesystem mounted **read-only**, the user's home replaced by an empty
   tmpfs, the trial workspace bound read-write — the only place a trial can write.
 - **Network off by default** (`--unshare-net`). The Pi executor needs it to reach a
-  model, so it opts in; the test gate never gets it.
+  model, so it opts in (`--isolate-network`); pass
+  `--isolate-network=allowlist:<file>` to route trial egress through a host-side
+  HTTP/CONNECT allow-list proxy with `/etc/resolv.conf` pinned to `127.0.0.1`
+  (an unparsable or empty policy file refuses to start). The test gate never gets
+  network access.
 - Environment is cleared and rebuilt from an allow-list, so an unrelated secret in
   your shell cannot leak into a trial.
 - The interpreter and its venv are re-bound read-only, including symlink targets —
@@ -505,6 +509,11 @@ dacode retro --days 14        # what to change next: pass rate, rounds, slow var
 
 - `AGENTS.md` — the tool-agnostic playbook for any agent editing this repo (gate
   ownership, contract-first tests, one module per run, conventions).
+- `ARCHITECTURE.md` — blueprint-to-code map across all five layers, SIM & CRSI,
+  and `bwrap` / `EgressProxy` isolation.
+- `docs/shared-lessons.md` — how two-tier memory works (`VaultMemory` vs.
+  `SIMStore`, project-scoped `Projects/<repo>/Lessons/` vs. rig-wide
+  `shared/Lessons/`, and promoting lessons across projects).
 - `docs/cross-agent-dispatch.md` — dispatching DaCode from other AI agents (SSH,
   Kanban, MCP, Orca, or cloud queues).
 - `skills/` — the agent-facing operating manual (command shapes, first-week
@@ -544,13 +553,8 @@ dacode retro --days 14        # what to change next: pass rate, rounds, slow var
       (`root_cause`, `rationale`, `predicted_outcome` vs `observed_outcome`,
       pass + fail history with provenance), kept separate from policy snippets
       and portable across models/repos via `--sim` / `DACODE_SIM_PATH`
-
-### Next
-
-- [ ] **Network allow-list for isolated trials.** `--isolate bwrap` is
-      all-or-nothing on the network today: the Pi executor needs it, a task that
-      fetches a dependency needs it, and then trial code can reach anything.
-      Planned: an egress proxy on the host with a per-run host allow-list, DNS
-      pinned to it, and `--isolate-network=allowlist:<file>`. Gate: a trial reaches
-      a listed host, any other host fails, and an unparsable policy refuses to
-      start — never a silent "allow all".
+- [x] Network allow-list for isolated trials — `--isolate-network=allowlist:<file>`
+      starts a host-side HTTP/HTTPS `CONNECT` egress proxy and DNS allow-list
+      responder (`dacode/sandbox/egress.py`), pins `/etc/resolv.conf` inside the
+      sandbox without exposing `/run/systemd/resolve`, and fails closed on
+      missing, empty, wildcard-all, or malformed policies

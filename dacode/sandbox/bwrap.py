@@ -87,6 +87,12 @@ class IsolationPolicy:
     #: executable the host runs next (follow-up audit, Oct 2026). Anything listed
     #: here wins over the writable ancestor above it.
     protected_paths: tuple[Path, ...] = field(default_factory=tuple)
+    #: Per-run host allow-list entries (when ``--isolate-network=allowlist:<file>`` is used).
+    network_allowlist: tuple[str, ...] = field(default_factory=tuple)
+    #: Loopback egress proxy URL (``http://127.0.0.1:<port>``) enforcing ``network_allowlist``.
+    proxy_url: str | None = None
+    #: Generated ``resolv.conf`` pinned to ``nameserver 127.0.0.1`` when ``network_allowlist`` is active.
+    resolv_conf: Path | None = None
 
     def with_paths(self, *paths: str | Path | None) -> "IsolationPolicy":
         """Return a copy with more read-only bindings (None entries are ignored)."""
@@ -103,6 +109,9 @@ class IsolationPolicy:
             hidden_files=self.hidden_files,
             writable_paths=self.writable_paths,
             protected_paths=self.protected_paths,
+            network_allowlist=self.network_allowlist,
+            proxy_url=self.proxy_url,
+            resolv_conf=self.resolv_conf,
         )
 
 
@@ -178,7 +187,14 @@ def allowed_env(
     names = list(BASE_ENV) + list(policy.env_allow)
     if policy.network:
         names += list(NETWORK_ENV)
-    return {name: source[name] for name in dict.fromkeys(names) if name in source}
+    out = {name: source[name] for name in dict.fromkeys(names) if name in source}
+    if policy.network and policy.proxy_url:
+        for var in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "http_proxy", "https_proxy", "all_proxy"):
+            out[var] = policy.proxy_url
+        out["NO_PROXY"] = ""
+        out["no_proxy"] = ""
+        out["NODE_USE_ENV_PROXY"] = "1"
+    return out
 
 
 def exposes_home(path: str | Path, home: str | Path | None = None) -> bool:
@@ -250,13 +266,18 @@ def wrap_command(
     # with an empty tmpfs — so the name dangles and DNS dies. Bind the real
     # directory back over the tmpfs (a file bind onto the dangling symlink name
     # fails: bwrap cannot create through it). Regular-file hosts need nothing.
+    # When a per-run network allow-list is active, pin resolv.conf to the
+    # host egress proxy's DNS file instead of exposing /run/systemd/resolve.
     if policy.network:
         resolv = Path("/etc/resolv.conf")
         try:
             target = resolv.resolve(strict=True)
         except OSError:
             target = resolv
-        if target.is_file() and target.parent != Path("/etc"):
+        if policy.resolv_conf is not None and policy.resolv_conf.is_file():
+            dest = target if target.parent != Path("/etc") else resolv
+            argv += ["--ro-bind", str(policy.resolv_conf), str(dest)]
+        elif target.is_file() and target.parent != Path("/etc"):
             argv += ["--ro-bind", str(target.parent), str(target.parent)]
 
     for path in policy.read_only_paths:
@@ -467,7 +488,13 @@ def describe(policy: IsolationPolicy) -> str:
     """One line for `dacode layers` and run summaries."""
     if not policy.enabled:
         return "off (trial code has host access)"
-    bits = [f"bwrap {bwrap_version() or '?'}", "net:on" if policy.network else "net:off"]
+    if not policy.network:
+        net_label = "net:off"
+    elif policy.network_allowlist:
+        net_label = f"net:allowlist({len(policy.network_allowlist)})"
+    else:
+        net_label = "net:on"
+    bits = [f"bwrap {bwrap_version() or '?'}", net_label]
     if policy.read_only_paths:
         bits.append("ro:" + ",".join(p.name for p in policy.read_only_paths))
     return " · ".join(bits)

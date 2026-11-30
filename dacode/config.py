@@ -63,8 +63,8 @@ class DaCodeConfig:
     fleet: list[str] = field(default_factory=list)  # models probed side by side
     isolate: str = "bwrap"  # fail closed: trials and the gate run in bubblewrap
     # opt-in: the executor sees the network only with --isolate-network /
-    # DACODE_ISOLATE_NETWORK (it needs one to reach a model); default net:off
-    isolate_network: bool = False
+    # DACODE_ISOLATE_NETWORK (True or "allowlist:<file>"); default net:off
+    isolate_network: bool | str = False
 
     @classmethod
     def from_env(cls, repo: str | Path | None = None) -> "DaCodeConfig":
@@ -94,8 +94,17 @@ class DaCodeConfig:
             parallel=_env_int("DACODE_PARALLEL", 1),
             fleet=[m.strip() for m in os.environ.get("DACODE_FLEET", "").split(",") if m.strip()],
             isolate=os.environ.get("DACODE_ISOLATE", "bwrap"),
-            isolate_network=os.environ.get("DACODE_ISOLATE_NETWORK", "").lower() in {"1", "true", "on", "yes"},
+            isolate_network=_env_isolate_network(),
         )
+
+
+def _env_isolate_network() -> bool | str:
+    raw = (os.environ.get("DACODE_ISOLATE_NETWORK") or "").strip()
+    if not raw or raw.lower() in {"0", "false", "off", "no"}:
+        return False
+    if raw.lower() in {"1", "true", "on", "yes"}:
+        return True
+    return raw
 
 
 def _env_model_ladder() -> list[str] | None:

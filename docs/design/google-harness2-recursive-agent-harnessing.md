@@ -3,8 +3,9 @@ title: "Google Harness² — Recursive Agent Harnessing for an Open World"
 source: "https://github.com/google-research/harness2"
 author: "Google Research"
 created: 2026-10-18
-updated: 2026-10-24
+updated: 2026-12-01
 update_history:
+  - "2026-12-01: เพิ่มหมายเหตุเชื่อมโยงกับการใช้งานจริงใน DaCode (deterministic test gate + SIM & CRSI arXiv:2611.18856) และปรับลิงก์อ้างอิงให้ชี้ไปที่ ARCHITECTURE.md และ docs/shared-lessons.md"
   - "2026-10-24: เพิ่ม cross-link ไปยัง note เปรียบเทียบกับ DeepSeek Harness (DSH)"
   - "2026-10-18: สร้าง note — สรุปงานวิจัยและเฟรมเวิร์ก Harness² จาก Google Research (arXiv:2610.14224)"
 tags:
@@ -61,9 +62,13 @@ Harness² เชื่อมโยง **2 ระดับของการว�
 
 ---
 
+> [!note] บทบาทของโน้ตนี้ใน DaCode
+> โน้ตนี้เป็นสรุปงานวิจัยต้นฉบับ **Google Harness² (arXiv:2610.14224)** · ในการนำไปสร้างจริงของ **DaCode** ระบบคงโครงสร้าง 2-level recursion (`Propose → Probe → Compose`) ไว้ แต่ใช้ **deterministic test gate (`PstackCritic`)** เป็นตัวตัดสินการผ่านแทน zero-ground-truth synthesis และต่อยอดใน `v0.9.0` ด้วย **Self-Improvement Memory (SIM & CRSI, arXiv:2611.18856)** ที่แยกหน่วยความจำของ Optimizer (`sim.json`) ออกจากบทเรียนของ Executor (`Projects/<repo>/Lessons/` และ `shared/Lessons/`) — ดูรายละเอียดโค้ดปัจจุบันที่ [`ARCHITECTURE.md`](../../ARCHITECTURE.md) และ [`docs/shared-lessons.md`](../shared-lessons.md)
+
 ## 🔗 Related
 
-- DeepSeek Harness (DSH) — เทียบระเบียบวิธี Harness² กับ runtime dsh (คนละชั้นสถาปัตยกรรม)
+- [`ARCHITECTURE.md`](../../ARCHITECTURE.md) — แผนผังสถาปัตยกรรมปัจจุบันของ DaCode (Harness² + SIM & CRSI + PstackCritic + Bubblewrap)
+- [`docs/shared-lessons.md`](../shared-lessons.md) — โครงสร้างหน่วยความจำ 2 ชั้น และการเลื่อนขั้นบทเรียนสู่ `shared/Lessons/`
 
 ## 📚 Sources
 
