@@ -2,15 +2,13 @@
 
 from __future__ import annotations
 
-import sys
 import zlib
-from pathlib import Path
 
 import pytest
 
-from dacode.memory.backends import SemanticHit, resolve, status
+from dacode.memory.backends import resolve, status
 from dacode.memory.backends.local import LocalStoreBackend
-from dacode.memory.embedder import EmbedError, Embedder
+from dacode.memory.embedder import Embedder, EmbedError
 from dacode.memory.vectors import VectorStore
 
 

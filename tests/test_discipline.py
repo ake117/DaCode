@@ -67,19 +67,19 @@ def test_accepts_an_import_as_a_check(tmp_path):
     turned the whole gate red on a healthy upstream suite.
     """
     bodies = (
-        "import tomllib\n"
+        ("import tomllib\n"
         "def test_a():\n"
-        "    import tomllib._types\n",
+        "    import tomllib._types\n"),
 
-        "import importlib\n"
+        ("import importlib\n"
         "def test_a():\n"
-        "    importlib.import_module('tomllib._types')\n",
+        "    importlib.import_module('tomllib._types')\n"),
 
-        "def test_a():\n"
-        "    from tomllib import _types\n",
+        ("def test_a():\n"
+        "    from tomllib import _types\n"),
 
-        "def test_a():\n"
-        "    import_module('json')\n",
+        ("def test_a():\n"
+        "    import_module('json')\n"),
     )
     for i, body in enumerate(bodies):
         path = _write(tmp_path, f"test_import_{i}.py", body)

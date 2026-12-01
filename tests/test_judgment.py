@@ -10,13 +10,13 @@ from __future__ import annotations
 
 import pytest
 
+from dacode.discipline import PstackCritic
 from dacode.executor.base import ExecResult
 from dacode.harness.models import HarnessVariant, ProbeResult
-from dacode.discipline import PstackCritic
 from dacode.harness.optimizer import HarnessOptimizer
+from dacode.judgment import JevJudge, SystemOneError, build_judge
 from dacode.llm import StubLLM
 from dacode.sandbox import GitSandbox
-from dacode.judgment import JevJudge, SystemOneError, build_judge
 
 CRITERIA = {"v2": "score=1.0", "v3": "score=0.9"}
 

@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import os
 
-__all__ = ["PROVIDERS", "provider_names", "get_provider"]
+__all__ = ["PROVIDERS", "get_provider", "provider_names"]
 
 PROVIDERS: dict[str, dict] = {
     "openrouter": {

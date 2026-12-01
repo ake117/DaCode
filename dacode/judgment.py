@@ -21,7 +21,7 @@ import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
 
-__all__ = ["SystemOneError", "JevAnswer", "JevJudge", "build_judge"]
+__all__ = ["JevAnswer", "JevJudge", "SystemOneError", "build_judge"]
 
 DEFAULT_MODEL = "jev-1.13.0"  # pin a versioned id; aliases move (docs: /v1/models)
 ENDPOINT = "https://api.typesafe.ai/v1/systemone"

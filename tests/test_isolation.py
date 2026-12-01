@@ -7,12 +7,10 @@ integration tests run real bwrap when it is installed and skip otherwise.
 
 from __future__ import annotations
 
-import os
 import shutil
 import subprocess
 import sys
 from pathlib import Path
-
 from unittest import mock
 
 import pytest
@@ -114,7 +112,6 @@ def test_read_only_paths_are_bound_when_they_exist(tmp_path):
 def test_environment_is_cleared_and_allow_listed(monkeypatch):
     argv = _argv()
     assert "--clearenv" in argv
-    env = {"PATH": "/usr/bin", "OPENROUTER_API_KEY": "secret", "AWS_SECRET_ACCESS_KEY": "nope"}
     names = [argv[i + 1] for i, token in enumerate(argv) if token == "--setenv"]
     assert "PATH" in names
     assert "OPENROUTER_API_KEY" not in names       # network is off
@@ -167,7 +164,6 @@ def test_pi_executor_passes_the_aliased_env_to_pi(tmp_path, monkeypatch):
     from dacode.executor.pi import provider_env
 
     seen = {}
-    real_run = subprocess.run
 
     def fake_run(cmd, **kwargs):
         seen.update(kwargs.get("env") or {})
@@ -449,10 +445,10 @@ def test_a_trial_cannot_replace_the_agent_binary_under_a_writable_home(tmp_path)
     )
     argv = wrap_command(
         ["bash", "-c",
-         f"cat {binary}"
+         (f"cat {binary}"
          f" && {{ echo trojan > {binary} || echo WRITE-BLOCKED; }}"
          f" && cat {binary}"
-         f" && echo trial-lock > {home / '.pi' / 'agent' / 'session.lock'} && echo LOCK-OK"],
+         f" && echo trial-lock > {home / '.pi' / 'agent' / 'session.lock'} && echo LOCK-OK")],
         workspace=ws,
         policy=policy,
         home=home,

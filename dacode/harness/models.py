@@ -5,7 +5,7 @@ from __future__ import annotations
 import itertools
 from dataclasses import dataclass, field
 
-__all__ = ["HarnessVariant", "ProbeResult", "HarnessResult"]
+__all__ = ["HarnessResult", "HarnessVariant", "ProbeResult"]
 
 _counter = itertools.count(1)
 
@@ -27,7 +27,7 @@ class HarnessVariant:
 
     # filled in after probing
     score: float | None = None
-    probe: "ProbeResult | None" = None
+    probe: ProbeResult | None = None
 
     def seed_context(self) -> str:
         """The memory + task context injected into the executor prompt."""

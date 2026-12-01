@@ -20,7 +20,7 @@ from pathlib import Path
 
 from dacode.memory.embedder import Embedder
 
-__all__ = ["VectorStore", "VectorHit", "default_path"]
+__all__ = ["VectorHit", "VectorStore", "default_path"]
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS notes (

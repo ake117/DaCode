@@ -19,7 +19,7 @@ from pathlib import Path
 from dacode import state
 from dacode.redact import redact_event
 
-__all__ = ["default_path", "record", "load_events"]
+__all__ = ["default_path", "load_events", "record"]
 
 
 def default_path() -> Path:

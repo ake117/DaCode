@@ -14,11 +14,9 @@ from __future__ import annotations
 import http.server
 import socket
 import socketserver
-import struct
 import threading
 import urllib.error
 import urllib.request
-from pathlib import Path
 from unittest import mock
 
 import pytest
@@ -27,7 +25,7 @@ from dacode import cli
 from dacode.config import DaCodeConfig
 from dacode.orchestrator import DaCodeRig
 from dacode.sandbox import bwrap as bwrap_mod
-from dacode.sandbox.bwrap import IsolationPolicy, describe, wrap_command
+from dacode.sandbox.bwrap import describe, wrap_command
 from dacode.sandbox.egress import (
     EgressProxy,
     NetworkAllowlistError,
@@ -40,7 +38,7 @@ from dacode.sandbox.egress import (
 class _SilentHandler(http.server.BaseHTTPRequestHandler):
     hits: list[str]
 
-    def do_GET(self):  # noqa: N802
+    def do_GET(self):
         self.server.hits.append(f"{self.headers.get('Host', '')}{self.path}")
         body = b"ok-from-listed-host"
         self.send_response(200)
@@ -49,7 +47,7 @@ class _SilentHandler(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def log_message(self, format, *args):  # noqa: A002
+    def log_message(self, format, *args):
         return
 
 

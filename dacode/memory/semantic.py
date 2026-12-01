@@ -12,7 +12,8 @@ New code should use :func:`dacode.memory.backends.resolve` /
 
 from __future__ import annotations
 
-from dacode.memory.backends import SemanticHit, available as _available
+from dacode.memory.backends import SemanticHit
+from dacode.memory.backends import available as _available
 from dacode.memory.backends.hermes import (
     DEFAULT_PYTHON,
     DEFAULT_SCRIPT,

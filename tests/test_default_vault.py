@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import dacode.config as config
+from dacode import config
 
 
 def test_default_vault_prefers_the_machine_vault(monkeypatch, tmp_path):

@@ -10,4 +10,4 @@ from __future__ import annotations
 from dacode.harness.models import HarnessResult, HarnessVariant, ProbeResult
 from dacode.harness.optimizer import HarnessOptimizer
 
-__all__ = ["HarnessOptimizer", "HarnessVariant", "ProbeResult", "HarnessResult"]
+__all__ = ["HarnessOptimizer", "HarnessResult", "HarnessVariant", "ProbeResult"]

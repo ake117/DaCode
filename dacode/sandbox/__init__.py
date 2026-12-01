@@ -17,7 +17,7 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
-__all__ = ["GitSandbox", "GitError", "SandboxError", "WorktreeInfo"]
+__all__ = ["GitError", "GitSandbox", "SandboxError", "WorktreeInfo"]
 
 
 class GitError(RuntimeError):

@@ -22,9 +22,10 @@ import json
 import os
 import subprocess
 import sys
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 from dacode import runlog
 from dacode.redact import redact, redact_event
@@ -32,13 +33,13 @@ from dacode.sandbox import GitSandbox
 from dacode.sandbox.bwrap import exposes_home
 
 __all__ = [
-    "KanbanError",
-    "parse_gate",
     "CardOutcome",
     "HermesKanban",
-    "work",
+    "KanbanError",
     "changed_files",
     "make_rig_runner",
+    "parse_gate",
+    "work",
 ]
 
 

@@ -13,13 +13,12 @@ is deterministic and testable with a stub.
 
 from __future__ import annotations
 
-import threading
-import time
-from concurrent.futures import ThreadPoolExecutor
-
 import json
 import re
 import sys
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING
 
 from dacode import runlog
@@ -70,12 +69,12 @@ critique errors, then higher score. Return ONLY JSON:
 class HarnessOptimizer:
     def __init__(
         self,
-        llm: "LLMClient",
-        sandbox: "GitSandbox",
-        executor: "Executor",
-        critic: "PstackCritic",
-        memory: "VaultMemory | None" = None,
-        judge: "JevJudge | None" = None,
+        llm: LLMClient,
+        sandbox: GitSandbox,
+        executor: Executor,
+        critic: PstackCritic,
+        memory: VaultMemory | None = None,
+        judge: JevJudge | None = None,
         sim: SIMStore | None = None,
         *,
         budget: int = 2,
@@ -304,12 +303,12 @@ class HarnessOptimizer:
             if probe is None or probe.critique_passed:
                 continue
             lines = [
-                f"- variant {v.label!r} (id={v.id}, model={probe.model or 'default'}): "
-                f"tests {probe.tests_passed}/{probe.tests_total}, exit {probe.exit_code}"
+                (f"- variant {v.label!r} (id={v.id}, model={probe.model or 'default'}): "
+                f"tests {probe.tests_passed}/{probe.tests_total}, exit {probe.exit_code}")
             ]
             for check in probe.errors[:5]:
                 lines.append(f"  gate error: {check}")
-            tail = redact((probe.gate_output or probe.stderr or "")).strip()
+            tail = redact(probe.gate_output or probe.stderr or "").strip()
             if tail:
                 lines.append("  evidence tail: " + tail[-800:].replace("\n", " | "))
             blocks.append("\n".join(lines))
@@ -391,7 +390,7 @@ class HarnessOptimizer:
         sim_section = f"{sim_block}\n\n" if sim_block else ""
         if self.judge is not None and len(ranked) > 1:
             try:
-                pick, confidence = self.judge.choice(
+                pick, _confidence = self.judge.choice(
                     state=(
                         f"Task:\n{task}\n\n{sim_section}Probed harness variants "
                         f"(deterministic score order, best first):\n{table}"

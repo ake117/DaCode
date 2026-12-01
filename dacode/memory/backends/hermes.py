@@ -25,7 +25,7 @@ from pathlib import Path
 
 from dacode.memory.backends import SemanticHit
 
-__all__ = ["HermesIndexBackend", "SemanticIndex", "DEFAULT_SCRIPT", "DEFAULT_PYTHON"]
+__all__ = ["DEFAULT_PYTHON", "DEFAULT_SCRIPT", "HermesIndexBackend", "SemanticIndex"]
 
 DEFAULT_SCRIPT = "~/.hermes/skills/note-taking/semantic-vault-search/scripts/search_vault.py"
 DEFAULT_PYTHON = "~/.hermes/venvs/semantic-vault-search/bin/python"

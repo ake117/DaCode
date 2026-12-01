@@ -22,7 +22,7 @@ def test_kanban_work_dispatches_to_work_with_a_ttl_covering_the_run(monkeypatch,
         seen.update(task_id=task_id, board=board.board, ttl=ttl, run_card=run_card)
         return 3
 
-    import dacode.kanban as kanban
+    from dacode import kanban
 
     monkeypatch.setattr(kanban, "work", fake_work)
     rc = cli.main(
@@ -39,7 +39,7 @@ def test_kanban_work_dispatches_to_work_with_a_ttl_covering_the_run(monkeypatch,
 
 def test_kanban_work_honours_an_explicit_ttl(monkeypatch, tmp_path):
     seen = {}
-    import dacode.kanban as kanban
+    from dacode import kanban
 
     monkeypatch.setattr(kanban, "work", lambda *a, ttl: seen.setdefault("ttl", ttl) and 0)
     cli.main(["--repo", str(tmp_path), "kanban", "work", "t_9", "--ttl", "77"])

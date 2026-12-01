@@ -14,4 +14,4 @@ from __future__ import annotations
 from dacode.discipline.checks import Finding, check_python_test
 from dacode.discipline.critic import CritiqueReport, PstackCritic
 
-__all__ = ["Finding", "check_python_test", "CritiqueReport", "PstackCritic"]
+__all__ = ["CritiqueReport", "Finding", "PstackCritic", "check_python_test"]

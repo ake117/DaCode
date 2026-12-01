@@ -16,7 +16,6 @@ from dacode.harness.optimizer import HarnessOptimizer
 from dacode.sandbox import GitSandbox
 
 
-
 class _CrashingExecutor:
     model = "test-model"
 
@@ -258,7 +257,7 @@ def test_state_and_runlog_files_are_private(tmp_path, monkeypatch):
     import os
     import stat
 
-    from dacode import runlog, state
+    from dacode import runlog
 
     log = tmp_path / "state" / "runlog.jsonl"
     monkeypatch.setenv("DACODE_RUNLOG", str(log))
@@ -1402,7 +1401,11 @@ def test_interpreter_binds_parses_bash_c_and_script_executor_handles_list_under_
 
     from dacode.executor.script import ScriptExecutor
     from dacode.sandbox import bwrap as bwrap_mod
-    from dacode.sandbox.bwrap import IsolationPolicy, interpreter_binds, interpreter_root
+    from dacode.sandbox.bwrap import (
+        IsolationPolicy,
+        interpreter_binds,
+        interpreter_root,
+    )
 
     venv = tmp_path / "ext_venv"
     (venv / "bin").mkdir(parents=True)
@@ -1444,13 +1447,7 @@ def test_redact_covers_pem_asia_pypi_npm_stripe_and_mcp_caps_oversized_lines(
     from dacode.mcp import server as mcp_server_mod
     from dacode.redact import redact
 
-    pem = "".join((
-        "-----BEGIN OPENSSH ",
-        "PRIVATE KEY-----\n",
-        "b3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQ==\n",
-        "-----END OPENSSH ",
-        "PRIVATE KEY-----",
-    ))
+    pem = "-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQ==\n-----END OPENSSH PRIVATE KEY-----"
     asia_key = "ASIA" + "IOSFODNN7EXAMPLE"
     pypi_key = "pypi-" + "AgEIcHlwaS5vcmcCJDEyMzQ1Njc4OTA"
     npm_key = "npm_" + "1234567890abcdefghijklmnop"

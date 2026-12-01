@@ -290,10 +290,10 @@ GATED = {
 
 
 def _outcome(**kw) -> CardOutcome:
-    base = dict(
-        passed=True, tests_passed=4, tests_total=4, worktree="/w/t", changed_files=["slug.py"],
-        output_tail="4 passed", reason="",
-    )
+    base = {
+        "passed": True, "tests_passed": 4, "tests_total": 4, "worktree": "/w/t", "changed_files": ["slug.py"],
+        "output_tail": "4 passed", "reason": "",
+    }
     base.update(kw)
     return CardOutcome(**base)
 
@@ -547,11 +547,11 @@ def test_changed_files_uses_the_hardened_git_prefix(tmp_path: Path, monkeypatch)
 
     def fake_run(argv, **kwargs):
         seen.append(list(argv))
+
         import subprocess as sp
 
         return sp.CompletedProcess(argv, 1, stdout="", stderr="nope")
 
-    import subprocess as sp
 
     monkeypatch.setattr("dacode.kanban.subprocess.run", fake_run)
     assert changed_files(tmp_path, "HEAD~1") == []

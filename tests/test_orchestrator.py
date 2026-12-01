@@ -3,14 +3,11 @@
 from __future__ import annotations
 
 import json
-import subprocess
 from pathlib import Path
 
-import pytest
-
 from dacode.config import DaCodeConfig
-from dacode.orchestrator import DaCodeRig
 from dacode.llm import StubLLM
+from dacode.orchestrator import DaCodeRig
 
 PROPOSE_JSON = json.dumps(
     [

@@ -29,7 +29,7 @@ def _contained(vault: Path, relative: str) -> Path | None:
     return norm.resolve()
 
 from dacode.memory.backends import SemanticHit
-from dacode.memory.embedder import EmbedError, Embedder
+from dacode.memory.embedder import Embedder, EmbedError
 from dacode.memory.vectors import VectorStore
 
 __all__ = ["LocalStoreBackend"]

@@ -67,7 +67,7 @@ class DaCodeConfig:
     isolate_network: bool | str = False
 
     @classmethod
-    def from_env(cls, repo: str | Path | None = None) -> "DaCodeConfig":
+    def from_env(cls, repo: str | Path | None = None) -> DaCodeConfig:
         vault = os.environ.get("DACODE_VAULT") or _default_vault()
         raw_sim = (os.environ.get("DACODE_SIM_PATH") or "").strip()
         sim_path = (

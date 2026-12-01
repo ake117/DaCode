@@ -64,10 +64,10 @@ class _TestVisitor(ast.NodeVisitor):
     def _loc(self, node: ast.AST) -> str:
         return f"{self.filename}:{getattr(node, 'lineno', '?')}"
 
-    def visit_FunctionDef(self, node: ast.FunctionDef) -> None:  # noqa: N802
+    def visit_FunctionDef(self, node: ast.FunctionDef) -> None:
         self._visit_test(node)
 
-    def visit_AsyncFunctionDef(self, node: ast.AsyncFunctionDef) -> None:  # noqa: N802
+    def visit_AsyncFunctionDef(self, node: ast.AsyncFunctionDef) -> None:
         self._visit_test(node)
 
     def _visit_test(self, node: ast.FunctionDef | ast.AsyncFunctionDef) -> None:
@@ -110,7 +110,7 @@ class _TestVisitor(ast.NodeVisitor):
         if isinstance(func, ast.Attribute):
             return func.attr.lower().startswith("assert")
         if isinstance(func, ast.Name):
-            return func.id.lower() in {"assert_that", "assertthat", "assertthat"}
+            return func.id.lower() in {"assert_that", "assertthat"}
         return False
 
     @staticmethod

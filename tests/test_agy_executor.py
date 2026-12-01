@@ -12,7 +12,6 @@ import os
 from pathlib import Path
 
 from dacode.executor.agy import AgyExecutor
-from dacode.executor.base import ExecResult
 from dacode.harness import HarnessVariant
 from dacode.sandbox import bwrap as bwrap_mod
 from dacode.sandbox.bwrap import IsolationPolicy

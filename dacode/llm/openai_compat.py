@@ -70,7 +70,7 @@ class OpenAICompatClient:
                 with urllib.request.urlopen(req, timeout=self.timeout) as resp:
                     data = json.loads(resp.read().decode("utf-8"))
                 break
-            except urllib.error.HTTPError as exc:  # noqa: PERF203
+            except urllib.error.HTTPError as exc:
                 detail = exc.read().decode("utf-8", "replace")[:500]
                 last_error = LLMError(f"HTTP {exc.code} from {url}: {detail}")
                 if exc.code not in _RETRYABLE_STATUS:

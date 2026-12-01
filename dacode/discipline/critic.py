@@ -3,15 +3,17 @@
 from __future__ import annotations
 
 import fnmatch
+import os
 import re
 import shlex
 import stat
 import subprocess
+import sys
 import tempfile
 import xml.etree.ElementTree as xml
-import os
-import sys
-from dataclasses import dataclass, field, replace as dataclass_replace
+from collections.abc import Sequence
+from dataclasses import dataclass, field
+from dataclasses import replace as dataclass_replace
 from pathlib import Path
 
 from dacode.discipline.checks import Finding, check_python_test
@@ -358,11 +360,7 @@ class PstackCritic:
     def _is_test_suite_path(self, relative: Path, *, test_dirs: set[str]) -> bool:
         name = relative.name
         return (
-            self._is_test_file_name(name)
-            or name.startswith("test_")
-            or name.startswith("_test")
-            or any(relative.is_relative_to(d) for d in test_dirs)
-            or any(part in {"tests", "test"} for part in relative.parts[:-1])
+            self._is_test_file_name(name) or name.startswith(("test_", "_test")) or any(relative.is_relative_to(d) for d in test_dirs) or any(part in {"tests", "test"} for part in relative.parts[:-1])
         )
 
     def _is_contract_path(self, relative: Path, *, test_dirs: set[str]) -> bool:
@@ -385,11 +383,7 @@ class PstackCritic:
             return True
         if any(part in SHADOW_NAMES for part in relative.parts[:-1]):
             return True
-        if name == "entry_points.txt" or any(
-            part.endswith((".dist-info", ".egg-info")) for part in relative.parts
-        ):
-            return True
-        return False
+        return bool(name == "entry_points.txt" or any(part.endswith((".dist-info", ".egg-info")) for part in relative.parts))
 
     def _test_dirs(self, root: Path) -> set[str]:
         dirs: set[str] = set()
@@ -444,7 +438,7 @@ class PstackCritic:
                 continue
             try:
                 raw = (
-                    f"symlink:{os.readlink(path)}".encode("utf-8")
+                    f"symlink:{os.readlink(path)}".encode()
                     if is_link
                     else path.read_bytes()
                 )
@@ -895,7 +889,7 @@ def _git_contract_digest(root: Path) -> str | None:
 
     dot_git = root / ".git"
     if dot_git.is_symlink():
-        return hashlib.sha256(f"symlink:{os.readlink(dot_git)}".encode("utf-8")).hexdigest()
+        return hashlib.sha256(f"symlink:{os.readlink(dot_git)}".encode()).hexdigest()
     if dot_git.is_file():
         try:
             return hashlib.sha256(b"file:" + dot_git.read_bytes()).hexdigest()
@@ -906,7 +900,7 @@ def _git_contract_digest(root: Path) -> str | None:
         for sub in ("config", "info/attributes"):
             target = dot_git / sub
             if target.is_symlink():
-                digest.update(f"symlink:{sub}:{os.readlink(target)}".encode("utf-8"))
+                digest.update(f"symlink:{sub}:{os.readlink(target)}".encode())
             elif target.is_file():
                 try:
                     digest.update(sub.encode("utf-8") + b"\0" + target.read_bytes())
@@ -1166,7 +1160,7 @@ def _parse_test_counts(stdout: str) -> tuple[int, int, int]:
         if not stripped:
             continue
         if (
-            re.search(r"\d+\s+(passed|failed|checks?\b)", stripped, re.I)
+            re.search(r"\d+\s+(passed|failed|checks?\b)", stripped, re.IGNORECASE)
             or "skipped" in stripped.lower()
             or "xfailed" in stripped.lower()
             or "xpassed" in stripped.lower()
@@ -1182,7 +1176,7 @@ def _parse_test_counts(stdout: str) -> tuple[int, int, int]:
             total += sum(int(count) for count in re.findall(r"(\d+)\s+xpassed\b", stripped))
             if skipped == 0:
                 match = re.search(r"\bSkipped:\s*(\d+)", stripped) or re.search(
-                    r"\bskipped=(\d+)", stripped, re.I
+                    r"\bskipped=(\d+)", stripped, re.IGNORECASE
                 )
                 if match:
                     skipped = int(match.group(1))

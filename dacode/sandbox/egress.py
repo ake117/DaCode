@@ -30,9 +30,10 @@ import struct
 import tempfile
 import threading
 import urllib.parse
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable
+from typing import Self
 
 __all__ = [
     "EgressProxy",
@@ -357,7 +358,7 @@ class EgressProxy:
         info = socket.getaddrinfo(norm, None, socket.AF_INET, socket.SOCK_STREAM)
         return str(info[0][4][0])
 
-    def start(self) -> "EgressProxy":
+    def start(self) -> EgressProxy:
         if self._tcp_server is not None:
             return self
         proxy = self
@@ -418,7 +419,7 @@ class EgressProxy:
                 pass
             self._resolv_path = None
 
-    def __enter__(self) -> "EgressProxy":
+    def __enter__(self) -> Self:
         return self.start()
 
     def __exit__(self, exc_type, exc, tb) -> None:

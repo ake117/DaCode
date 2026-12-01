@@ -17,7 +17,12 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from dacode.executor.base import ExecResult
-from dacode.sandbox.bwrap import IsolationPolicy, IsolationUnavailable, allowed_env, wrap_command
+from dacode.sandbox.bwrap import (
+    IsolationPolicy,
+    IsolationUnavailable,
+    allowed_env,
+    wrap_command,
+)
 
 if TYPE_CHECKING:
     from dacode.harness.models import HarnessVariant
@@ -70,7 +75,7 @@ class PiExecutor:
         found = shutil.which(self.binary)
         return os.path.realpath(found) if found else None
 
-    def build_command(self, variant: "HarnessVariant", task: str) -> list[str]:
+    def build_command(self, variant: HarnessVariant, task: str) -> list[str]:
         cmd = [self.binary, "--print", "--mode", "text"]
         model = variant.model or self.model
         if self.provider and model:
@@ -150,7 +155,7 @@ class PiExecutor:
             hidden_files=tuple(hidden),
         )
 
-    def run(self, variant: "HarnessVariant", workspace: str | Path) -> ExecResult:
+    def run(self, variant: HarnessVariant, workspace: str | Path) -> ExecResult:
         if self._resolve_binary() is None:
             return ExecResult(
                 exit_code=127,

@@ -17,7 +17,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-__all__ = ["parse_env_file", "load_env", "DEFAULT_ENV_PATHS"]
+__all__ = ["DEFAULT_ENV_PATHS", "load_env", "parse_env_file"]
 
 DEFAULT_ENV_PATHS: tuple[str, ...] = ("{repo}/.env",)
 
@@ -34,8 +34,7 @@ def parse_env_file(path: str | Path) -> dict[str, str]:
         line = raw.strip()
         if not line or line.startswith("#"):
             continue
-        if line.startswith("export "):
-            line = line[len("export ") :]
+        line = line.removeprefix("export ")
         key, sep, value = line.partition("=")
         if not sep:
             continue

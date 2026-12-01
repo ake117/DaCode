@@ -21,7 +21,12 @@ from typing import TYPE_CHECKING
 
 from dacode.executor.base import ExecResult
 from dacode.harness.optimizer import DEFAULT_SYSTEM_PROMPT
-from dacode.sandbox.bwrap import IsolationPolicy, IsolationUnavailable, allowed_env, wrap_command
+from dacode.sandbox.bwrap import (
+    IsolationPolicy,
+    IsolationUnavailable,
+    allowed_env,
+    wrap_command,
+)
 
 if TYPE_CHECKING:
     from dacode.harness.models import HarnessVariant
@@ -52,7 +57,7 @@ class AgyExecutor:
         found = shutil.which(self.binary)
         return os.path.realpath(found) if found else None
 
-    def build_command(self, variant: "HarnessVariant", task: str) -> list[str]:
+    def build_command(self, variant: HarnessVariant, task: str) -> list[str]:
         system = variant.system_prompt or DEFAULT_SYSTEM_PROMPT
         # agy has no system-prompt flag: the harness rules ride at the top of
         # the prompt body, then a guard against its plan/approval gates, then
@@ -188,7 +193,7 @@ class AgyExecutor:
             hidden_files=tuple(hidden),
         )
 
-    def run(self, variant: "HarnessVariant", workspace: str | Path) -> ExecResult:
+    def run(self, variant: HarnessVariant, workspace: str | Path) -> ExecResult:
         if self._resolve_binary() is None:
             return ExecResult(
                 exit_code=127,

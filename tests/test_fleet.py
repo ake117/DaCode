@@ -11,7 +11,6 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from dacode import runlog
 from dacode.discipline.critic import PstackCritic
 from dacode.executor.base import ExecResult
 from dacode.executor.pi import PiExecutor
@@ -150,7 +149,7 @@ def test_escalation_switches_to_an_untried_family(rig_repo, tmp_path, monkeypatc
     # a fleet makes escalation possible even without a legacy ladder
     assert "escalate_model" in judge.triage_calls[0]
     events = [json.loads(line) for line in log.read_text().splitlines() if line.strip()]
-    run_event = [e for e in events if e.get("type") == "run"][0]
+    run_event = next(e for e in events if e.get("type") == "run")
     assert sorted(run_event["models"]) == sorted(FLEET)
 
 

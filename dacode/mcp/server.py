@@ -17,8 +17,9 @@ from __future__ import annotations
 
 import json
 import sys
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Any, Iterable, TextIO
+from typing import Any, TextIO
 
 # On Windows a piped stdout defaults to cp1252; ensure_ascii=False payloads with
 # non-ASCII (vault em-dashes) then leave the process as invalid UTF-8 bytes and
@@ -28,7 +29,7 @@ if hasattr(sys.stdout, "reconfigure"):
 
 from dacode import __version__, retro, state
 
-__all__ = ["PROTOCOL_VERSION", "MemoryServer", "TOOLS"]
+__all__ = ["PROTOCOL_VERSION", "TOOLS", "MemoryServer"]
 
 PROTOCOL_VERSION = "2025-06-18"
 SERVER_NAME = "dacode-memory"
@@ -211,7 +212,7 @@ class MemoryServer:
         limit = _int(args.get("limit"), 20, 1, 100)
         return {"failures": state.failures(task if isinstance(task, str) else None, limit=limit)}
 
-    def _tool_stats(self, args: dict[str, Any]) -> Any:  # noqa: ARG002 - no arguments
+    def _tool_stats(self, args: dict[str, Any]) -> Any:
         return state.stats()
 
     def _tool_retro(self, args: dict[str, Any]) -> Any:

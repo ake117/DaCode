@@ -17,12 +17,12 @@ import json
 import os
 import re
 import sqlite3
-import threading
 import sys
+import threading
 import time
 from pathlib import Path
 
-__all__ = ["default_path", "ingest", "search", "stats", "failures", "rebuild"]
+__all__ = ["default_path", "failures", "ingest", "rebuild", "search", "stats"]
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS runs (
@@ -298,7 +298,7 @@ def stats() -> dict:
     if con is None:
         return {"enabled": False}
     try:
-        one = lambda sql: con.execute(sql).fetchone()[0]  # noqa: E731
+        one = lambda sql: con.execute(sql).fetchone()[0]
         return {
             "enabled": True,
             "path": str(_path()),

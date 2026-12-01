@@ -10,8 +10,8 @@ Lifecycle (from the blueprint):
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import os
+from dataclasses import dataclass
 from pathlib import Path
 
 from dacode.config import DaCodeConfig
@@ -26,7 +26,9 @@ from dacode.llm import build_llm
 from dacode.memory import Lesson, SIMStore, VaultMemory
 from dacode.redact import redact
 from dacode.sandbox import GitSandbox
-from dacode.sandbox.bwrap import IsolationPolicy, available as bwrap_available, describe as describe_isolation
+from dacode.sandbox.bwrap import IsolationPolicy
+from dacode.sandbox.bwrap import available as bwrap_available
+from dacode.sandbox.bwrap import describe as describe_isolation
 from dacode.sandbox.egress import EgressProxy, parse_network_allowlist
 
 __all__ = ["DaCodeRig"]

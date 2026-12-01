@@ -33,8 +33,8 @@ def test_a_wrapper_that_hides_the_runner_is_refused_too(tmp_path):
         test_command=(
             "bash",
             "-c",
-            f"{sys.executable} -m not_a_real_module 2>/dev/null; "
-            "printf '3 passed, 0 failed in 0.1s\\n'; exit 0",
+            (f"{sys.executable} -m not_a_real_module 2>/dev/null; "
+            "printf '3 passed, 0 failed in 0.1s\\n'; exit 0"),
         )
     )
 

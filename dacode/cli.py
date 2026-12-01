@@ -18,16 +18,16 @@ import time
 from pathlib import Path
 
 from dacode.config import DaCodeConfig
-from dacode.llm import provider_names
 from dacode.env import DEFAULT_ENV_PATHS, load_env
 from dacode.harness.models import HarnessResult
+from dacode.llm import provider_names
 from dacode.memory import VaultMemory, status
 from dacode.memory.backends.local import LocalStoreBackend
 from dacode.orchestrator import DaCodeRig
 from dacode.redact import sanitize_terminal
 from dacode.sandbox import GitSandbox
 
-__all__ = ["main", "build_parser"]
+__all__ = ["build_parser", "main"]
 
 
 def _positive_int(value: str) -> int:

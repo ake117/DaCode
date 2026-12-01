@@ -9,7 +9,6 @@ keep its seat. This is measurement, not verdicts.
 from __future__ import annotations
 
 from dacode.judgment import JevJudge, SystemOneError
-from dacode.runlog import load_events
 
 __all__ = ["collect_cases", "evaluate", "summarize"]
 

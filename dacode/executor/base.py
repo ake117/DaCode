@@ -27,5 +27,5 @@ class ExecResult:
 class Executor(Protocol):
     """Runs one harness variant inside a workspace and reports the outcome."""
 
-    def run(self, variant: "HarnessVariant", workspace: str | Path) -> ExecResult:
+    def run(self, variant: HarnessVariant, workspace: str | Path) -> ExecResult:
         ...

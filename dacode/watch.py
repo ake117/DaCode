@@ -182,4 +182,4 @@ def watch(path: Path | None = None, interval: float = 2.0, history: int = 10,
     return frame
 
 
-__all__ = ["render", "split_runs", "watch", "follow", "default_path"]
+__all__ = ["default_path", "follow", "render", "split_runs", "watch"]

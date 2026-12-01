@@ -29,9 +29,9 @@ import shlex
 import shutil
 import subprocess
 import tempfile
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Iterable, Sequence
 
 __all__ = [
     "IsolationPolicy",
@@ -94,7 +94,7 @@ class IsolationPolicy:
     #: Generated ``resolv.conf`` pinned to ``nameserver 127.0.0.1`` when ``network_allowlist`` is active.
     resolv_conf: Path | None = None
 
-    def with_paths(self, *paths: str | Path | None) -> "IsolationPolicy":
+    def with_paths(self, *paths: str | Path | None) -> IsolationPolicy:
         """Return a copy with more read-only bindings (None entries are ignored)."""
         extra = tuple(Path(p).expanduser() for p in paths if p)
         merged: list[Path] = list(self.read_only_paths)
@@ -570,7 +570,7 @@ def _iter_command_tokens(command: Iterable[str]) -> list[str]:
 
 def _python_token(command: Iterable[str]) -> Path | None:
     for text in _iter_command_tokens(command):
-        if text.endswith("python") or text.endswith("python3") or "/python" in text:
+        if text.endswith(("python", "python3")) or "/python" in text:
             return Path(text)
     return None
 
@@ -578,7 +578,7 @@ def _python_token(command: Iterable[str]) -> Path | None:
 def interpreter_root(command: Iterable[str]) -> Path | None:
     """The directory holding the interpreter in a test command, if it is an absolute path."""
     for token in _iter_command_tokens(command):
-        if token.endswith("python") or "/python" in token or token.endswith("python3"):
+        if token.endswith(("python", "python3")) or "/python" in token:
             path = Path(token)
             if path.is_absolute():
                 return path.parent

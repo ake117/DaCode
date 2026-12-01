@@ -28,7 +28,7 @@ import os
 import urllib.error
 import urllib.request
 
-__all__ = ["Embedder", "EmbedError"]
+__all__ = ["EmbedError", "Embedder"]
 
 
 def _env_float(name: str, default: float) -> float:

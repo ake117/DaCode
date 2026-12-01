@@ -12,8 +12,6 @@ import textwrap
 import time
 from pathlib import Path
 
-import pytest
-
 from dacode.discipline.critic import CritiqueReport, PstackCritic
 from dacode.executor.base import ExecResult
 from dacode.harness.models import HarnessVariant

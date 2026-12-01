@@ -12,7 +12,12 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from dacode.executor.base import ExecResult
-from dacode.sandbox.bwrap import IsolationPolicy, IsolationUnavailable, allowed_env, wrap_command
+from dacode.sandbox.bwrap import (
+    IsolationPolicy,
+    IsolationUnavailable,
+    allowed_env,
+    wrap_command,
+)
 
 if TYPE_CHECKING:
     from dacode.harness.models import HarnessVariant
@@ -34,7 +39,7 @@ class ScriptExecutor:
         self.shell = shell
         self.isolation = isolation
 
-    def run(self, variant: "HarnessVariant", workspace: str | Path) -> ExecResult:
+    def run(self, variant: HarnessVariant, workspace: str | Path) -> ExecResult:
         command = variant.payload.get("command", self.default_command)
         if not command:
             return ExecResult(exit_code=2, stderr="ScriptExecutor: no command provided", command="")

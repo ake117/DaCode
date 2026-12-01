@@ -18,10 +18,10 @@ from dacode.llm.providers import PROVIDERS, get_provider, provider_names
 from dacode.llm.stub import StubLLM
 
 __all__ = [
+    "PROVIDERS",
     "LLMClient",
     "LLMError",
     "OpenAICompatClient",
-    "PROVIDERS",
     "StubLLM",
     "build_llm",
     "get_provider",
