@@ -94,7 +94,7 @@ def test_stats_tool_returns_the_store_counts(monkeypatch, tmp_path):
 
 
 def test_memory_search_finds_a_lesson_without_an_embedder(vault):
-    server = MemoryServer(vault=vault, semantic=False)
+    server = MemoryServer(vault=vault, scope="DaCode", semantic=False)
     payload = _payload(_call(server, "memory_search", {"query": "baseline tests deleted"}))
     titles = [hit["title"] for hit in payload["hits"]]
     assert titles == ["Baseline guard"]
@@ -179,3 +179,132 @@ def test_serve_writes_one_json_object_per_line(tmp_path):
     lines = stdout.getvalue().splitlines()
     assert len(lines) == 2
     assert all(json.loads(line)["jsonrpc"] == "2.0" for line in lines)
+
+
+# --- Issue #17: per-project scoping and fail-closed defaults ----------------
+
+
+def _multi_project_vault(tmp_path: Path) -> Path:
+    for rel, title, body in (
+        ("Projects/Alpha/Lessons/a.md", "Alpha lesson", "Shared needle for Alpha."),
+        ("Projects/Beta/Lessons/b.md", "Beta lesson", "Shared needle for Beta."),
+        ("shared/Lessons/s.md", "Shared lesson", "Shared needle for everyone."),
+    ):
+        p = tmp_path / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(f"---\ntitle: {title}\n---\n\n{body}\n", encoding="utf-8")
+    return tmp_path
+
+
+def test_memory_search_is_scoped_to_project_and_shared_only(tmp_path):
+    """Issue #17: `scope` / `repo` restricts retrieval to Projects/<X> + shared/."""
+    v = _multi_project_vault(tmp_path)
+
+    alpha_server = MemoryServer(vault=v, scope="Alpha", semantic=False)
+    alpha_titles = {
+        h["title"]
+        for h in _payload(_call(alpha_server, "memory_search", {"query": "needle"}))["hits"]
+    }
+    assert alpha_titles == {"Alpha lesson", "Shared lesson"}
+
+    beta_server = MemoryServer(vault=v, repo=tmp_path / "work" / "Beta", semantic=False)
+    beta_titles = {
+        h["title"]
+        for h in _payload(_call(beta_server, "memory_search", {"query": "needle"}))["hits"]
+    }
+    assert beta_titles == {"Beta lesson", "Shared lesson"}
+
+
+def test_memory_search_accepts_per_call_repo_and_workspace(tmp_path):
+    """Issue #17: a single long-lived MCP server can serve multiple repos per call."""
+    v = _multi_project_vault(tmp_path)
+    server = MemoryServer(vault=v, semantic=False)
+
+    alpha_hits = _payload(
+        _call(server, "memory_search", {"query": "needle", "repo": "Alpha"})
+    )["hits"]
+    assert {h["title"] for h in alpha_hits} == {"Alpha lesson", "Shared lesson"}
+
+    beta_hits = _payload(
+        _call(
+            server,
+            "memory_search",
+            {"query": "needle", "workspace": str(tmp_path / "repos" / "Beta")},
+        )
+    )["hits"]
+    assert {h["title"] for h in beta_hits} == {"Beta lesson", "Shared lesson"}
+
+
+def test_unscoped_mcp_server_fails_closed_and_refuses_ingest(tmp_path, monkeypatch):
+    """Issue #17: unscoped VaultMemory must not be reachable from MCP; search warns
+    and returns empty hits, and ingest refuses instead of writing to Projects/DaCode."""
+    from dacode.memory import Lesson
+
+    monkeypatch.delenv("DACODE_MCP_SCOPE", raising=False)
+    v = _multi_project_vault(tmp_path)
+    server = MemoryServer(vault=v, semantic=False)
+
+    assert server.memory() is None
+    payload = _payload(_call(server, "memory_search", {"query": "needle"}))
+    assert payload["hits"] == []
+    assert "warning" in payload
+
+    with pytest.raises(ValueError, match="scope"):
+        server.ingest(Lesson(title="Orphan", body="must fail"))
+
+
+def test_scoped_mcp_ingest_writes_only_to_declared_project(tmp_path):
+    """Issue #17: scoped ingest writes only under Projects/<repo>/Lessons and
+    refuses cross-project or shared writes and traversal repo names."""
+    from dacode.memory import Lesson
+
+    v = _multi_project_vault(tmp_path)
+    server = MemoryServer(vault=v, scope="Alpha", semantic=False)
+
+    written = server.ingest(Lesson(title="Alpha new", body="scoped body"))
+    assert written.is_relative_to((v / "Projects" / "Alpha" / "Lessons").resolve())
+
+    with pytest.raises(ValueError):
+        server.ingest(Lesson(title="Cross", body="nope"), folder="Projects/Beta/Lessons")
+    with pytest.raises(ValueError):
+        server.ingest(Lesson(title="Shared", body="nope"), folder="shared/Lessons")
+
+    bad_resp = _call(server, "memory_search", {"query": "needle", "repo": "../Beta"})
+    assert bad_resp["result"]["isError"] is True
+
+
+def test_cli_mcp_passes_explicit_scope_without_falling_back_to_cwd(tmp_path, monkeypatch):
+    """Issue #17: `dacode mcp --repo X` / `--scope` / `DACODE_MCP_SCOPE` set the
+    MCP scope; omitting them leaves scope=None instead of using os.getcwd()."""
+    from dacode import cli
+    import dacode.mcp as mcp_pkg
+
+    v = _multi_project_vault(tmp_path / "vault")
+    seen: list[dict] = []
+
+    class _FakeServer:
+        def __init__(self, **kwargs):
+            seen.append(kwargs)
+
+        def serve(self):
+            return None
+
+    monkeypatch.setattr(mcp_pkg, "MemoryServer", _FakeServer)
+    for var in ("DACODE_MCP_SCOPE", "DACODE_REPO", "DACODE_VAULT"):
+        monkeypatch.delenv(var, raising=False)
+
+    assert cli.main(["mcp", "--vault", str(v), "--repo", str(tmp_path / "Alpha")]) == 0
+    assert seen[-1]["scope"] == "Alpha"
+
+    assert cli.main(["--vault", str(v), "--repo", str(tmp_path / "Beta"), "mcp"]) == 0
+    assert seen[-1]["scope"] == "Beta"
+
+    assert cli.main(["mcp", "--vault", str(v), "--scope", "Gamma"]) == 0
+    assert seen[-1]["scope"] == "Gamma"
+
+    assert cli.main(["mcp", "--vault", str(v)]) == 0
+    assert seen[-1]["scope"] is None
+
+    monkeypatch.setenv("DACODE_MCP_SCOPE", "EnvScope")
+    assert cli.main(["mcp", "--vault", str(v)]) == 0
+    assert seen[-1]["scope"] == "EnvScope"

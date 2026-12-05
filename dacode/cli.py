@@ -149,6 +149,21 @@ def build_parser() -> argparse.ArgumentParser:
 
     mcp = sub.add_parser("mcp", help="serve memory + run history over MCP (stdio)")
     mcp.add_argument(
+        "--vault",
+        default=argparse.SUPPRESS,
+        help="Obsidian vault path for memory",
+    )
+    mcp.add_argument(
+        "--repo",
+        default=argparse.SUPPRESS,
+        help="target repository path or name used to scope vault retrieval",
+    )
+    mcp.add_argument(
+        "--scope",
+        default=None,
+        help="explicit project scope under Projects/<scope>/Lessons (overrides --repo / DACODE_MCP_SCOPE)",
+    )
+    mcp.add_argument(
         "--keyword-only",
         action="store_true",
         help="skip the semantic index (no embedding calls; keyword scoring only)",
@@ -310,13 +325,30 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "mcp":
+        import os
+
         from dacode.mcp import MemoryServer
+        from dacode.mcp.server import _resolve_scope
 
         cfg = _make_config(args)
         if not cfg.vault:
             print("error: no vault configured; pass --vault PATH", file=sys.stderr)
             return 2
-        server = MemoryServer(vault=cfg.vault, semantic=False if args.keyword_only else "auto")
+        # Never derive MCP scope from os.getcwd() (issue #17): a long-lived MCP
+        # server is often spawned from a plugin config dir or $HOME. Only honor
+        # explicit --scope, --repo, DACODE_MCP_SCOPE, or DACODE_REPO.
+        raw_scope = (
+            args.scope
+            or args.repo
+            or os.environ.get("DACODE_MCP_SCOPE")
+            or os.environ.get("DACODE_REPO")
+        )
+        scope = _resolve_scope(raw_scope)
+        server = MemoryServer(
+            vault=cfg.vault,
+            semantic=False if args.keyword_only else "auto",
+            scope=scope,
+        )
         server.serve()
         return 0
 

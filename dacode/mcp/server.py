@@ -16,6 +16,7 @@ needs its own release cadence.
 from __future__ import annotations
 
 import json
+import os
 import sys
 from collections.abc import Iterable
 from pathlib import Path
@@ -56,6 +57,14 @@ TOOLS: list[dict[str, Any]] = [
             {
                 "query": {"type": "string", "description": "what you are trying to do"},
                 "limit": {"type": "integer", "minimum": 1, "maximum": 20, "default": 5},
+                "repo": {
+                    "type": "string",
+                    "description": "project name or repo path to scope search to (Projects/<repo>/Lessons + shared/Lessons)",
+                },
+                "workspace": {
+                    "type": "string",
+                    "description": "calling workspace path (alias for repo)",
+                },
             },
             required=["query"],
         ),
@@ -105,6 +114,22 @@ TOOLS: list[dict[str, Any]] = [
 ]
 
 
+def _resolve_scope(value: str | Path | None) -> str | None:
+    """Normalise a project name or repository path into a single safe scope segment."""
+    if value is None:
+        return None
+    text = str(value).strip()
+    if not text:
+        return None
+    path = Path(text)
+    if text in {".", ".."} or ".." in path.parts:
+        raise ValueError(f"invalid scope/repo {value!r}: path traversal is not allowed")
+    name = path.expanduser().name
+    if not name or name in {".", ".."} or "/" in name or "\\" in name:
+        raise ValueError(f"invalid scope/repo {value!r}: must identify a single project name")
+    return name
+
+
 class MemoryServer:
     """JSON-RPC handler for the MCP tools above.
 
@@ -112,18 +137,73 @@ class MemoryServer:
     for notifications). ``serve`` is the stdio loop.
     """
 
-    def __init__(self, *, vault: str | Path | None = None, semantic: bool | str = "auto") -> None:
+    def __init__(
+        self,
+        *,
+        vault: str | Path | None = None,
+        semantic: bool | str = "auto",
+        scope: str | None = None,
+        repo: str | Path | None = None,
+    ) -> None:
         self.vault = Path(vault).expanduser() if vault else None
         self.semantic = semantic
-        self._memory = None
+        raw_scope: str | Path | None = (
+            scope if scope is not None else (repo if repo is not None else os.environ.get("DACODE_MCP_SCOPE"))
+        )
+        self.scope: str | None = _resolve_scope(raw_scope)
+        self._memories: dict[str, Any] = {}
 
     # -- dependencies ------------------------------------------------------
-    def memory(self):
-        if self._memory is None and self.vault is not None:
+    def memory(
+        self,
+        *,
+        scope: str | None = None,
+        repo: str | Path | None = None,
+        workspace: str | Path | None = None,
+    ):
+        """Return a project-scoped :class:`VaultMemory`, or ``None`` if no scope is known.
+
+        Unscoped ``VaultMemory`` construction is intentionally unreachable from
+        the MCP surface (issue #17): without a project scope, callers cannot
+        read across projects or fall back to a fixed ingest folder.
+        """
+        if self.vault is None:
+            return None
+        explicit = scope if scope is not None else (repo if repo is not None else workspace)
+        effective = _resolve_scope(explicit) if explicit is not None else self.scope
+        if not effective:
+            return None
+        cached = self._memories.get(effective)
+        if cached is None:
             from dacode.memory import VaultMemory
 
-            self._memory = VaultMemory(self.vault, semantic=self.semantic)
-        return self._memory
+            cached = VaultMemory(self.vault, scope=effective, semantic=self.semantic)
+            self._memories[effective] = cached
+        return cached
+
+    def ingest(
+        self,
+        lesson,
+        *,
+        scope: str | None = None,
+        repo: str | Path | None = None,
+        workspace: str | Path | None = None,
+        folder: str | None = None,
+    ) -> Path:
+        """Write a lesson into the declared project's ``Projects/<scope>/Lessons`` folder.
+
+        Fails closed when no project scope can be determined rather than
+        defaulting to ``Projects/DaCode/Lessons``.
+        """
+        if self.vault is None:
+            raise ValueError("no vault configured; start the server with --vault PATH")
+        mem = self.memory(scope=scope, repo=repo, workspace=workspace)
+        if mem is None:
+            raise ValueError(
+                "cannot ingest without a project scope; pass repo/workspace or "
+                "start dacode mcp with --repo PATH / --scope NAME / DACODE_MCP_SCOPE"
+            )
+        return mem.ingest(lesson, folder=folder)
 
     # -- JSON-RPC ----------------------------------------------------------
     def handle(self, request: Any) -> dict[str, Any] | None:
@@ -183,9 +263,17 @@ class MemoryServer:
         query = str(args.get("query") or "").strip()
         if not query:
             raise ValueError("query is required")
-        memory = self.memory()
-        if memory is None:
+        if self.vault is None:
             return {"hits": [], "note": "no vault configured; start the server with --vault PATH"}
+        memory = self.memory(repo=args.get("repo"), workspace=args.get("workspace"))
+        if memory is None:
+            return {
+                "hits": [],
+                "warning": (
+                    "no project scope configured; pass repo or workspace in tool arguments, "
+                    "or start dacode mcp with --repo PATH / --scope NAME / DACODE_MCP_SCOPE"
+                ),
+            }
         limit = _int(args.get("limit"), 5, 1, 20)
         hits = memory.retrieve(query, limit=limit)
         return {
