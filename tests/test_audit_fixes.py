@@ -769,6 +769,27 @@ def test_agy_and_pi_sandbox_policies_protect_code_hooks_and_preserve_protected_p
     assert pi_auth in pi_policy.hidden_files
 
 
+def test_pi_sandbox_policy_protects_managed_install_directory(tmp_path, monkeypatch):
+    """Managed Pi installs exec `~/.pi/agent/install/releases/<ver>/node_modules/.bin/pi`
+    using `~/.pi/agent/install/current-version`, so `install` must be re-bound read-only
+    over the writable `~/.pi` mount."""
+    from dacode.executor.pi import PiExecutor
+    from dacode.sandbox.bwrap import IsolationPolicy
+
+    home = tmp_path / "home"
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: home))
+    pi_install = home / ".pi" / "agent" / "install"
+    (pi_install / "releases" / "1.8.0").mkdir(parents=True)
+    (pi_install / "current-version").write_text("1.8.0\n", encoding="utf-8")
+
+    fake_bin = home / ".pi" / "agent" / "bin" / "pi"
+    fake_bin.parent.mkdir(parents=True)
+    fake_bin.write_text("#!/bin/sh\n", encoding="utf-8")
+
+    pi_policy = PiExecutor(isolation=IsolationPolicy(enabled=True))._sandbox_policy(str(fake_bin))
+    assert pi_install in pi_policy.protected_paths
+
+
 def test_workspace_pyvenv_cfg_and_symlinks_cannot_expose_home_in_gate_sandbox(
     tmp_path, monkeypatch
 ):

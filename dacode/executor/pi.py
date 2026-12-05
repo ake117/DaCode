@@ -136,7 +136,7 @@ class PiExecutor:
                 base / sub
                 for base in (pi_dir, pi_dir / "agent")
                 for sub in (
-                    "bin", "lib", "dist", "node_modules",
+                    "bin", "install", "lib", "dist", "node_modules",
                     "extensions", "plugins", "hooks", "skills",
                 )
             ),
