@@ -19,6 +19,7 @@ from dacode.discipline.critic import PstackCritic
 from dacode.executor.agy import AgyExecutor
 from dacode.executor.pi import PiExecutor
 from dacode.executor.script import ScriptExecutor
+from dacode.harness.context import context_snippets as build_context_snippets
 from dacode.harness.models import HarnessResult, HarnessVariant
 from dacode.harness.optimizer import DEFAULT_SYSTEM_PROMPT, HarnessOptimizer
 from dacode.judgment import build_judge
@@ -254,6 +255,10 @@ class DaCodeRig:
             hits = self.memory.retrieve(task, limit=5)
             for hit in hits:
                 snippets.append(f"{hit.title}: {hit.snippet}".strip())
+        # Where the code lives and what the gate will run — the agent spends its budget on
+        # the change instead of exploring, and can audit itself against the contract before
+        # handing the trial back. Advisory only: the gate still decides.
+        snippets.extend(build_context_snippets(task, self.config.repo))
         base = HarnessVariant(
             system_prompt=base_prompt,
             memory_snippets=snippets,
