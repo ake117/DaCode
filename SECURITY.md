@@ -51,10 +51,11 @@ provider API keys in the environment, personal vaults under `~/Documents`, and a
 3. **Runtime state subdirectories of `~/.pi` and `~/.gemini` remain writable** into
    their respective executor sandboxes (agent CLIs need lock and session state;
    `~/.pi/agent/auth.json` and `~/.gemini` auth/MCP configs are masked, and
-   binaries, hooks, skills, plugins, rules and settings are re-bound read-only on
-   top of the writable mount via `protected_paths`, so a trial cannot replace
-   executables or plant persistent hooks). Logs and session files under those
-   directories remain writable by the trial.
+   binaries, managed `install/`, `AGENTS.md`, hooks, skills, plugins, rules and
+   settings are re-bound read-only on top of the writable mount via
+   `protected_paths`, so a trial cannot replace executables or plant persistent
+   hooks/instructions). Logs and session files under those directories remain
+   writable by the trial.
 4. **`DACODE_ENV_TRUST=1` is a real escape hatch.** It restores the old behaviour of
    importing every key from a repository's `.env`. It prints a warning on stderr;
    never set it for a repository you do not own.

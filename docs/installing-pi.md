@@ -8,7 +8,7 @@ curl -fsSL https://pi.dev/install.sh | sh     # pinned install; update with `pi 
 # or, if you manage Node yourself:
 # npm install -g --ignore-scripts @earendil-works/pi-coding-agent
 
-pi --version                                   # 1.2 or newer
+pi --version                                   # 1.4 or newer (verified through 1.10.0)
 ```
 
 Pi requires Node.js 22.19 or newer (the installer can install Node for you). The
@@ -32,8 +32,10 @@ sandbox and hands Pi the provider key through the environment instead. Use
 `ZAI_API_KEY`, always sees one) in the environment or in the target repository's
 `.env` — without a key *or* network, the trial fails. Note the trade-off the current isolation makes:
 `~/.pi` is mounted **writable** (pi 1.4 takes lock files next to everything it reads)
-while `auth.json` is masked by an empty file, so credential reads return nothing
-rather than failing and the key must come from the environment.
+while `auth.json` is masked by an empty file (so credential reads return nothing
+rather than failing and the key must come from the environment) and code/instruction
+paths (`bin/`, `install/`, `extensions/`, `skills/`, `AGENTS.md`, etc.) are
+re-bound read-only on top via `protected_paths`.
 
 ## Triage
 

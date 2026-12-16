@@ -138,6 +138,7 @@ class PiExecutor:
                 for sub in (
                     "bin", "install", "lib", "dist", "node_modules",
                     "extensions", "plugins", "hooks", "skills",
+                    "AGENTS.md",
                 )
             ),
         ):

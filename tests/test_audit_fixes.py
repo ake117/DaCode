@@ -790,6 +790,26 @@ def test_pi_sandbox_policy_protects_managed_install_directory(tmp_path, monkeypa
     assert pi_install in pi_policy.protected_paths
 
 
+def test_pi_sandbox_policy_protects_agents_md(tmp_path, monkeypatch):
+    """Pi loads `~/.pi/agent/AGENTS.md` as global instructions on every run, so it
+    must be re-bound read-only over the writable `~/.pi` mount."""
+    from dacode.executor.pi import PiExecutor
+    from dacode.sandbox.bwrap import IsolationPolicy
+
+    home = tmp_path / "home"
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: home))
+    agents_md = home / ".pi" / "agent" / "AGENTS.md"
+    agents_md.parent.mkdir(parents=True)
+    agents_md.write_text("# global rules\n", encoding="utf-8")
+
+    fake_bin = home / ".pi" / "agent" / "bin" / "pi"
+    fake_bin.parent.mkdir(parents=True)
+    fake_bin.write_text("#!/bin/sh\n", encoding="utf-8")
+
+    pi_policy = PiExecutor(isolation=IsolationPolicy(enabled=True))._sandbox_policy(str(fake_bin))
+    assert agents_md in pi_policy.protected_paths
+
+
 def test_workspace_pyvenv_cfg_and_symlinks_cannot_expose_home_in_gate_sandbox(
     tmp_path, monkeypatch
 ):
