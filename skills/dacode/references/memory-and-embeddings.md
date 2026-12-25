@@ -24,11 +24,15 @@ one vector per input for a string list **and** honours `dimensions`, so
 default. The client fails loudly if a provider ignores `dimensions`.
 
 Key resolution: `DACODE_EMBED_API_KEY` → `OPENAI_API_KEY` → `GEMINI_API_KEY` →
-`GOOGLE_API_KEY`. Only an allow-listed set of names is read from the target
-repo's `.env` (provider keys plus the embedding *model* knobs); base URL and
-vault location are deliberately excluded, because either one lets a checkout
-redirect where prompts and memory go. See `gate-integrity.md` → "Hostile
-repository".
+`GOOGLE_API_KEY`. **No `DACODE_*` setting is trusted from a repository's
+`.env`** — the loader prints `ignored N setting(s) from .env that could change
+how DaCode runs (DACODE_EMBED_BASE_URL, DACODE_EMBED_DIMS, DACODE_EMBED_MODEL) —
+the .env is only trusted for provider keys` and the embedder stays `off`. Either
+export the knobs in the real shell (`set -a; eval "$(grep -E
+'^DACODE_EMBED_(BASE_URL|DIMS|MODEL)=' .env)"; set +a`) or set
+`DACODE_ENV_TRUST=1` for a repository you own. `base_url` and `vault` are
+excluded on purpose: either one lets a checkout redirect where prompts and
+memory go. See `gate-integrity.md` → "Hostile repository".
 
 Provider-specific details: `embedding-providers.md` beside this file.
 
@@ -45,13 +49,39 @@ dacode memory index --rebuild          # re-embed everything
   plausible-looking but meaningless scores.
 - ~583 notes index in ~2.5 s with `gemini-embedding-2` (batch 32); the second run
   embeds 0 and prunes deleted notes.
+- Read the summary line as the source of truth: `indexed: N embedded, M
+  unchanged, K pruned → T vectors (model)`. `pruned` counts rows whose note no
+  longer exists at that path — **after any vault file move, re-run the index**,
+  or the store keeps answering with a path that is no longer on disk.
+
+## Syncing the machine vault (churn has a cause — find it, do not fight it)
+
+Before committing a `dacode_vault` sync, `git status` showing **deletions of
+lesson notes** is usually a move, not data loss: `find . -name '<note>*.md'`
+locates the new path, and the commit should record the move. Two mechanisms move
+notes on their own:
+
+- **Long-running `dacode mcp` servers keep the scope of ingest in their own
+  cwd.** A plugin-spawned server (`cwd=~/.gemini/config/plugins/<thing>`) ingests
+the lesson the agent asked it to save under `Projects/<its-cwd-scope>/`, so the
+same lesson can hop `Projects/A/` → `Projects/B/` between sessions. Check with
+`ps aux | grep 'dacode.cli.*mcp'` and read `/proc/<pid>/cwd` before assuming the
+vault is corrupted; stale servers from finished sessions can be killed.
+- **Promotion to `shared/Lessons/`** is the rig's own cross-project flow, not a
+  stray edit — a note that stops being project-specific belongs there.
+
+After the commit: pull `--rebase`, push, verify local == origin, then re-index so
+the vectors follow the new paths.
 - The suite never reaches an embedder: conftest sets `DACODE_SEMANTIC=off`,
   `DACODE_EMBED_DB=<tmp>`, and deletes every `DACODE_EMBED_*` var. A test that
   exercises local retrieval injects `embedder=` and `store=` explicitly.
 
 ## Generated lesson notes
 
-Lessons are written to `<vault>/Projects/DaCode/Lessons/` after a passing run.
+Lessons are written to `<vault>/Projects/<repo-name>/Lessons/` after a passing
+run — retrieval is scoped to that project plus `<vault>/shared/Lessons/`, so
+lessons never leak between projects (SECURITY.md item 8). Rig-level lessons
+that apply to every project belong in `shared/Lessons/`.
 
 - **Redaction is at the boundary now.** `dacode/redact.py` replaces provider tokens
   and known key values in `runlog.record`, in the SQLite mirror and in the lesson
@@ -94,7 +124,13 @@ Apply it at every site that joins a stored or backend-supplied path (`search`,
 ## Search behaviour
 
 - `VaultMemory.retrieve(query, limit, min_score)` blends keyword TF with optional
-  semantic hits; `ingest(lesson)` writes the note and makes it retrievable.
+  semantic hits; `ingest(lesson)` writes the note and best-effort indexes the
+  vault into the vector store: with no embedder configured it is a no-op (the
+  keyword pass still finds the note), and any failure — endpoint down, model mix
+  in the store — is swallowed so it can never fail the run that just passed. A
+  lesson missing from `local` semantic search therefore means one of exactly
+  those cases: nothing is configured, or the auto pass errored — re-run
+  `dacode memory index` to fill the gap rather than hunting for a bug.
 - The state store keeps its own FTS5 index: **trigram tokenizer, tokens ≥ 3
   chars**, shorter queries fall back to `LIKE`. Trigram is what makes Thai
   substring search work — do not "simplify" it to `unicode61`, which treats a

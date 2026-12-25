@@ -40,6 +40,19 @@ something leaves the process: to disk, to a terminal, to a subprocess, or to a v
   while SECURITY.md promised a stderr warning. Print the warning when the hatch is
   open, not when the default path rejects something.
 
+## Guards must key on the provenance of the evidence
+
+A blanket condition on a verdict input ("counts did not come from a report →
+refuse") reads as strict but regresses every legitimate producer of that
+input: the unittest stderr summary — the one runner with no report option —
+was refused by exactly such a guard, silently reverting a fix merged days
+earlier. When adding a refusal, classify the evidence by where it came from
+(a report written outside the workspace, a deterministic runner summary, the
+run's own stdout) and refuse only the classes that have a real alternative;
+name the classes in the finding's message. The full suite is what catches the
+collision — an intervening fix's test fails after the rebase — so treat one
+unexpected failure after a rebase as a design collision to resolve, not noise.
+
 ## Auditing with an outside model
 
 - Pack by module, roughly 10–30k tokens per slice. At that size a model cites
