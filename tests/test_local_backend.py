@@ -156,7 +156,7 @@ def test_third_party_backend_via_module_factory(vault, tmp_path, monkeypatch):
 
 def test_status_reports_both_builtin_backends(vault):
     rows = {row["name"]: row for row in status(vault)}
-    assert set(rows) == {"local", "hermes"}
+    assert set(rows) == {"local", "hermes", "arra"}
     assert rows["local"]["available"] is False  # no embedder/vectors in tests
 
 

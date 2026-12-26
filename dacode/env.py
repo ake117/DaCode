@@ -66,7 +66,9 @@ ENV_ALLOW_LIST: tuple[str, ...] = (
     "JEV_API_KEY",
     "DACODE_EMBED_API_KEY",
     # Deliberately absent: DACODE_EMBED_BASE_URL, DACODE_EMBED_MODEL,
-    # DACODE_EMBED_DIMS, DACODE_EMBED_BATCH, and DACODE_VAULT. Non-key settings
+    # DACODE_EMBED_DIMS, DACODE_EMBED_BATCH, and DACODE_VAULT, and every
+    # DACODE_ARRA_* setting (URL/TENANT/TOKEN — an untrusted repo must not be
+    # able to redirect memory retrieval to its own server). Non-key settings
     # can redirect prompts/memory or break shared VectorStore model state
     # (verification audit Oct 2026; security audit MED-02). Set those in your
     # own shell, or DACODE_ENV_TRUST=1 for a repository you own.
