@@ -196,6 +196,7 @@ memory by default** — no other agent, database server, or service required.
 |---------|--------------|------|
 | `local` (default) | DaCode's own vector store (`~/.local/state/dacode/embeddings.db`) built from any OpenAI-compatible `/v1/embeddings` endpoint | picked by `auto` as soon as vectors exist |
 | `hermes` | an external index queried over a subprocess (Hermes' semantic-vault-search by default) — one bundled example of an adapter | `auto` fallback, or explicitly |
+| `arra` | an Arra Oracle v3 (Monju) HTTP API (`GET /api/v1/search`, scoped to one `project`) over an SSH tunnel — opt-in only, not in `auto` | `DACODE_SEMANTIC_BACKEND=arra` with `DACODE_ARRA_URL` / `DACODE_ARRA_TENANT` / `DACODE_ARRA_TOKEN` exported in your shell |
 | keyword only | TF over the vault | no backend configured, or `DACODE_SEMANTIC_BACKEND=off` |
 
 ```bash

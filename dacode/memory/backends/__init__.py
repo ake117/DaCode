@@ -6,6 +6,7 @@ example, and any third party can add their own without touching this file:
 
 * ``DACODE_SEMANTIC_BACKEND=local``    (default via ``auto``)
 * ``DACODE_SEMANTIC_BACKEND=hermes``   (opt-in adapter for Hermes' index)
+* ``DACODE_SEMANTIC_BACKEND=arra``     (opt-in adapter for an Arra Oracle / Monju server)
 * ``DACODE_SEMANTIC_BACKEND=off``      (keyword retrieval only)
 * ``DACODE_SEMANTIC_BACKEND=pkg.mod:make_backend`` — your own factory,
   called with the vault path, returning an object with ``available()`` and
@@ -66,13 +67,15 @@ def register(name: str, factory: Callable[..., SemanticBackend]) -> None:
 
 
 def _load_builtin() -> None:
-    if "local" in REGISTRY and "hermes" in REGISTRY:
+    if all(name in REGISTRY for name in ("local", "hermes", "arra")):
         return
+    from dacode.memory.backends.arra import ArraOracleBackend
     from dacode.memory.backends.hermes import HermesIndexBackend
     from dacode.memory.backends.local import LocalStoreBackend
 
     register("local", LocalStoreBackend)
     register("hermes", HermesIndexBackend)
+    register("arra", ArraOracleBackend)
 
 
 def resolve(spec: str | None, vault: Path | str | None) -> SemanticBackend | None:
