@@ -89,7 +89,7 @@ provider API keys in the environment, personal vaults under `~/Documents`, and a
    a new repository at a vault that hostile work has written to.
 
    *Applied (Nov 2026):* the lesson vault is a dedicated machine vault
-   (`~/Documents/dacode_vault`), never a personal one, and retrieval is
+   (`~/Documents/dacode-vault`), never a personal one, and retrieval is
    **scoped per project**: a run on repo X reads only
    `Projects/X/Lessons` plus the vault-wide `shared/Lessons` (rig-level
    lessons), with the project line derived from the repository name.

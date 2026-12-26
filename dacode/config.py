@@ -131,6 +131,6 @@ def _default_vault() -> str | None:
     let machine-written lessons land beside private notes. Operators point
     elsewhere with DACODE_VAULT (real process env) or --vault.
     """
-    candidate = Path.home() / "Documents" / "dacode_vault"
+    candidate = Path.home() / "Documents" / "dacode-vault"
     return str(candidate) if candidate.is_dir() else None
 

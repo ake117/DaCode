@@ -821,7 +821,7 @@ def test_workspace_pyvenv_cfg_and_symlinks_cannot_expose_home_in_gate_sandbox(
 
     home = tmp_path / "home"
     (home / ".pi" / "agent" / "sub").mkdir(parents=True)
-    (home / "Documents" / "dacode_vault" / "sub").mkdir(parents=True)
+    (home / "Documents" / "dacode-vault" / "sub").mkdir(parents=True)
     other_bin = home / "projects" / "other_repo" / "bin"
     other_bin.mkdir(parents=True)
     fake_py = other_bin / "python"
@@ -837,7 +837,7 @@ def test_workspace_pyvenv_cfg_and_symlinks_cannot_expose_home_in_gate_sandbox(
     (ws / ".venv" / "bin" / "python").symlink_to(fake_py)
     (ws / ".venv" / "pyvenv.cfg").write_text(
         f"home = {home / '.pi' / 'agent' / 'sub'}\n"
-        f"home = {home / 'Documents' / 'dacode_vault' / 'sub'}\n",
+        f"home = {home / 'Documents' / 'dacode-vault' / 'sub'}\n",
         encoding="utf-8",
     )
 
@@ -875,7 +875,7 @@ def test_exposes_home_blocks_sensitive_state_config_vault_and_agent_dirs(
         home / ".local" / "state",
         home / ".local" / "state" / "dacode",
         home / "Documents",
-        home / "Documents" / "dacode_vault",
+        home / "Documents" / "dacode-vault",
         home / ".hermes",
     )
     for d in blocked_dirs:

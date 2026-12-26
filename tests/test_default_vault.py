@@ -7,7 +7,7 @@ from dacode import config
 
 def test_default_vault_prefers_the_machine_vault(monkeypatch, tmp_path):
     monkeypatch.setenv("HOME", str(tmp_path))
-    machine = tmp_path / "Documents" / "dacode_vault"
+    machine = tmp_path / "Documents" / "dacode-vault"
     machine.mkdir(parents=True)
     assert config._default_vault() == str(machine)
 
