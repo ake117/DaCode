@@ -515,6 +515,9 @@ dacode retro --days 14        # what to change next: pass rate, rounds, slow var
 - `docs/shared-lessons.md` — how two-tier memory works (`VaultMemory` vs.
   `SIMStore`, project-scoped `Projects/<repo>/Lessons/` vs. rig-wide
   `shared/Lessons/`, and promoting lessons across projects).
+- `docs/knowledge-and-security-sources.md` — where DaCode's coding and
+  security/cybersecurity knowledge comes from (models, vault memory, test gates,
+  and built-in rig guardrails).
 - `docs/cross-agent-dispatch.md` — dispatching DaCode from other AI agents (SSH,
   Kanban, MCP, Orca, or cloud queues).
 - `skills/` — the agent-facing operating manual (command shapes, first-week
