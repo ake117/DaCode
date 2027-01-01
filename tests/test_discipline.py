@@ -270,3 +270,28 @@ def test_critic_ignores_a_non_git_workspace(tmp_path):
     _write(tmp_path, "test_ok.py", "def test_add():\n    assert 1 + 1 == 2\n")
     report = PstackCritic(test_command=(sys.executable, "-m", "pytest", "-q")).review_workspace(tmp_path)
     assert "tests_modified" not in {f.check for f in report.findings}
+
+
+def test_many_warnings_dent_score_without_failing_passing_run(tmp_path):
+    """Pre-existing heuristic warnings (e.g. none_check) must never fail a green run."""
+    lines = ["def fn():\n    return None\n"]
+    for i in range(12):
+        lines.append(f"def test_{i}():\n    assert fn() is None\n")
+    _write(tmp_path, "test_none.py", "\n".join(lines))
+    report = PstackCritic(test_command=(sys.executable, "-m", "pytest", "-q")).review_workspace(tmp_path)
+    assert report.passed is True
+    assert len(report.warnings) == 12
+    assert report.score == pytest.approx(0.65)
+
+
+def test_many_warnings_respect_custom_min_score_without_failing(tmp_path):
+    lines = ["def fn():\n    return None\n"]
+    for i in range(12):
+        lines.append(f"def test_{i}():\n    assert fn() is None\n")
+    _write(tmp_path, "test_none.py", "\n".join(lines))
+    report = PstackCritic(
+        test_command=(sys.executable, "-m", "pytest", "-q"),
+        min_score=0.9,
+    ).review_workspace(tmp_path)
+    assert report.passed is True
+    assert report.score == pytest.approx(0.9)

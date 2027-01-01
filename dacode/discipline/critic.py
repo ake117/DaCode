@@ -807,11 +807,16 @@ class PstackCritic:
                 )
             )
 
-        penalty = 0.25 * len([f for f in findings if f.severity == "error"])
-        penalty += 0.05 * len([f for f in findings if f.severity == "warning"])
+        error_count = len([f for f in findings if f.severity == "error"])
+        warning_count = len([f for f in findings if f.severity == "warning"])
+        # Warnings dent the score for ranking without ever failing a green,
+        # error-free run (pre-existing immutable test suites can carry many
+        # heuristic AST warnings such as `none_check`).
+        warning_cap = max(0.0, min(0.35, 1.0 - self.min_score))
+        penalty = 0.25 * error_count + min(warning_cap, 0.05 * warning_count)
         if exit_code not in (0, None):
             penalty += 0.35
-        score = max(0.0, min(1.0, 1.0 - penalty))
+        score = round(max(0.0, min(1.0, 1.0 - penalty)), 3)
 
         # `failed == 0` matters: counts come from the runner's stdout, so an exit
         # code of 0 is not enough on its own (see _check_test_integrity).
@@ -833,7 +838,7 @@ class PstackCritic:
             exit_code=exit_code,
             stdout=stdout,
             stderr=stderr,
-            score=round(score, 3),
+            score=score,
             ran=True,
         )
 
