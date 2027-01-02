@@ -407,7 +407,7 @@ inside the critic; `conftest.py` sets `DACODE_RUNLOG=off` and a temp
 | `references/observability-and-fleet.md` | runlog/state/ledger, `retro`, parallel, timeout, fleet, escalation |
 | `references/judgment.md` | `--judge jev`, triage actions, `judge-eval` |
 | `references/mcp-server.md` | exposing the memory to Hermes/Pi/editors over MCP |
-| `references/external-audit.md` | running an outside model (agy: Claude/Gemini/GPT-OSS) over the rig; quota behaviour; how to brief it |
+| `references/external-audit.md` | running an outside model via `agy` (ask user to choose `claude-opus-5-5-high` or `gemini-4-carbon-high` first); quota behaviour; how to brief it |
 | `references/goldfish-review.md` | fresh-context design-doc audit (EGM ritual): 5 stages via agy, report layout, synthesizer triage |
 | `templates/audit-brief.md` | copy-and-fill prompt for an outside review: section structure, severities, and the defensive wording that survives a content filter |
 | `references/security-boundaries.md` | state permissions, redaction at output boundaries, integrity fallbacks, escape hatches, how to brief an outside auditor |

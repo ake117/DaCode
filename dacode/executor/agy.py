@@ -39,7 +39,7 @@ class AgyExecutor:
         self,
         *,
         binary: str = "agy",
-        model: str | None = "gemini-4-argon-high",
+        model: str | None = "gemini-4-carbon-high",
         timeout: float = 900.0,
         extra_args: tuple[str, ...] = (),
         isolation: IsolationPolicy | None = None,

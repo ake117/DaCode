@@ -8,7 +8,7 @@ opinion.
 ## Set up so the audit cannot touch anything real
 
 ```bash
-agy models                      # gemini-4-argon-*, gemini-3.8-flash-*, claude-opus-5-5-*, gpt-oss-120b
+agy models                      # gemini-4-carbon-*, gemini-3.8-flash-*, claude-opus-5-5-*, gpt-oss-120b
 rm -rf /tmp/<name>-audit && git clone -q ~/<repo> /tmp/<name>-audit
 ```
 
@@ -26,8 +26,13 @@ report. Run a separate operator pass over the working checkout after the report
 sync) and record those as operator-side findings; an audit that reports no
 configuration findings has not looked at that layer.
 
+**Always ask the user which audit model to use before running** — do not silently
+hardcode one. Offer the two flagship options:
+- `claude-opus-5-5-high` (Claude Opus 5.5 — strong on design logic)
+- `gemini-4-carbon-high` (Gemini 4 Carbon — replacement for retired `gemini-4-argon`, strong on breadth across files and security auditing)
+
 ```bash
-cd /tmp/<name>-audit && agy -p "$(cat brief.md)" --model gemini-4-argon-high \
+cd /tmp/<name>-audit && agy -p "$(cat brief.md)" --model <chosen-model> \
   --mode plan --dangerously-skip-permissions > /tmp/audit.md 2>/tmp/audit.err
 ```
 
@@ -78,8 +83,9 @@ descriptions, explicitly not proof-of-concept code.
 
 ## Two passes beat one long run
 
-1. **Discovery** — the full brief, strongest model available (`claude-opus-5-5-high`
-   for design logic, `gemini-4-argon-high` for breadth across files).
+1. **Discovery** — ask the user to choose between the two flagship options
+   (`claude-opus-5-5-high` for design logic, or `gemini-4-carbon-high` for
+   breadth across files and security auditing).
 2. **Verification** — a narrow brief: "here are the N fixes and what each was
    supposed to close; verdict `held` / `partial` / `still open` per fix, with the
    residual gap". A cheap model does this well and it is the pass that finds the
@@ -255,15 +261,15 @@ not a trustworthy final judge.
 
 | model | valid effort | notes |
 |---|---|---|
-| `gemini-4-argon-high` | — | the tier is in the name; adding `--effort high` conflicts |
-| `gemini-4-argon` | low, medium, high | **no** `xhigh` or `max`; `high` is the ceiling |
+| `gemini-4-carbon-high` | — | the tier is in the name; adding `--effort high` conflicts (replaces retired `gemini-4-argon-high`) |
+| `gemini-4-carbon` | low, medium, high | **no** `xhigh` or `max`; `high` is the ceiling |
+| `claude-opus-5-5-high` | — | tier in name |
 | `claude-opus-5-5` | low, medium, high | no `xhigh`/`max` |
 | `gemini-3.8-flash-high` | — | tier in name |
 
-Measured on a narrow single-file question: `gemini-4-argon-high` ~46 s,
-`gemini-3.8-flash-high` ~28 s. Use Argon for a full audit, Flash for a quick
-re-verdict. Picking the tier suffix twice is the most common error — read
-`agy models` first.
+Use `claude-opus-5-5-high` or `gemini-4-carbon-high` (per user choice) for a full
+audit, and Flash for a quick re-verdict. Picking the tier suffix twice is the
+most common error — read `agy models` first.
 
 ## Three traps
 

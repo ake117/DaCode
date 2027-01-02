@@ -25,7 +25,7 @@ def _variant(system_prompt: str = "", model: str | None = None) -> HarnessVarian
 
 
 def test_build_command_embeds_system_prompt_guard_and_task():
-    executor = AgyExecutor(model="gemini-4-argon-high")
+    executor = AgyExecutor(model="gemini-4-carbon-high")
     cmd = executor.build_command(_variant(system_prompt="Be surgical."), "add a calc module")
     joined = " ".join(cmd)
     assert "-p" in cmd
@@ -37,11 +37,11 @@ def test_build_command_embeds_system_prompt_guard_and_task():
     assert prompt.endswith("Task:\nadd a calc module")
     assert "--dangerously-skip-permissions" in cmd
     assert "--disable-slash-commands" in cmd
-    assert "--model" in cmd and "gemini-4-argon-high" in joined
+    assert "--model" in cmd and "gemini-4-carbon-high" in joined
 
 
 def test_variant_model_overrides_the_executor_model():
-    executor = AgyExecutor(model="gemini-4-argon-high")
+    executor = AgyExecutor(model="gemini-4-carbon-high")
     cmd = executor.build_command(_variant(system_prompt="x", model="gemini-4-flash"), "t")
     assert cmd[cmd.index("--model") + 1] == "gemini-4-flash"
 
