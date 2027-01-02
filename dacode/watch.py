@@ -12,6 +12,7 @@ that could reach back into either would be a second place to disagree.
 
 from __future__ import annotations
 
+import os
 import select
 import sys
 import termios
@@ -140,28 +141,38 @@ def follow(path: Path, interval: float = 2.0):
     Read-only on the watched file; the only input consumed is the quit key.
     """
     last_size = -1
-    while True:
-        try:
-            size = path.stat().st_size
-        except OSError:
-            size = -1
-        yield size != last_size
+    fd: int | None = None
+    old = None
+    try:
         fd = sys.stdin.fileno()
-        try:
-            ready, _, _ = select.select([fd], [], [], interval)
-            if not ready:
-                continue
-            old = termios.tcgetattr(fd)
+        old = termios.tcgetattr(fd)
+        tty.setcbreak(fd)
+    except (OSError, ValueError, termios.error):
+        fd = None
+        old = None
+    try:
+        while True:
             try:
-                tty.setcbreak(fd)
-                key = sys.stdin.read(1)
-                if key in {"q", "Q", "\x03"} or key == "":
+                size = path.stat().st_size
+            except OSError:
+                size = -1
+            yield size != last_size
+            if fd is None:
+                # no interactive tty (piped, CI) — poll without the quit key
+                time.sleep(interval)
+                continue
+            try:
+                ready, _, _ = select.select([fd], [], [], interval)
+                if not ready:
+                    continue
+                key = os.read(fd, 1)
+                if key in {b"q", b"Q", b"\x03", b""}:
                     return  # a keypress quits; a closed stdin (EOF) ends too
-            finally:
-                termios.tcsetattr(fd, termios.TCSADRAIN, old)
-        except (OSError, ValueError, termios.error):
-            # no interactive tty (piped, CI) — poll without the quit key
-            time.sleep(interval)
+            except (OSError, ValueError):
+                time.sleep(interval)
+    finally:
+        if fd is not None and old is not None:
+            termios.tcsetattr(fd, termios.TCSADRAIN, old)
 
 
 def watch(path: Path | None = None, interval: float = 2.0, history: int = 10,

@@ -89,3 +89,46 @@ def test_history_bounds_the_finished_runs_shown(history, expected):
     text = render(events, history=history)
     shown = text.count("PASS") + text.count("FAIL")
     assert shown == expected
+
+
+def test_follow_quits_on_single_q_without_enter_and_restores_tty(tmp_path, monkeypatch):
+    """Pressing 'q' once (no Enter) on a real TTY must exit follow() immediately."""
+    import os
+    import pty
+    import termios
+    import threading
+    import time
+
+    from dacode.watch import follow
+
+    master, slave = pty.openpty()
+    try:
+        orig_attrs = termios.tcgetattr(slave)
+        log = tmp_path / "runlog.jsonl"
+        log.write_text("")
+
+        with os.fdopen(slave, "rb", buffering=0, closefd=False) as fake_stdin:
+            monkeypatch.setattr("dacode.watch.sys.stdin", fake_stdin)
+
+            gen = follow(log, interval=5.0)
+            assert next(gen) is True  # initial frame
+
+            done = threading.Event()
+
+            def _wait_for_quit():
+                try:
+                    next(gen)
+                except StopIteration:
+                    done.set()
+
+            t = threading.Thread(target=_wait_for_quit, daemon=True)
+            t.start()
+            time.sleep(0.05)  # let follow() enter select()
+            os.write(master, b"q")  # single keypress, no newline
+            assert done.wait(timeout=1.0), "follow() ignored a single 'q' without Enter"
+            t.join(timeout=1.0)
+
+        assert termios.tcgetattr(slave) == orig_attrs
+    finally:
+        os.close(master)
+        os.close(slave)
